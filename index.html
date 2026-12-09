@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>독서마블 보드게임</title>
+<meta name="claude:search" content="2~4명이 주사위를 굴려 말을 옮기며 책에 대한 질문에 답하는 독서 보드게임입니다. 하늘색 판 위에 등장인물, 감정, 미덕, 칭찬, 소감 칸이 둘레를 따라 놓여 있고, 가운데에서 주사위를 굴립니다. 부루마블처럼 생긴 교실용 독서 활동 게임입니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jua&family=Gowun+Dodum&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 교실 바닥에 펼친 종이 보드게임 — 밝고 다정하게
+   IDEA: 원본 독서마블 판을 그대로 옮긴 둘레 28칸 판
+   PICTURE: 판 자체가 그림, 가운데에 주사위와 차례
+   COLOUR and TYPE: 하늘색 판, 칸 종류별 파스텔, 빨강 출발·파랑 도착 / Jua + Gowun Dodum
+   LAYOUT: 판이 첫 화면을 채움, 좁은 화면에서는 조작판이 판 아래로 */
+:root{color-scheme:light dark;
+--bg:var(--ld1);--board:var(--ld2);--ink:var(--ld3);--soft:var(--ld4);
+--card:var(--ld5);--line:var(--ld6);
+--story:var(--ld7);--feel:var(--ld8);--if:var(--ld9);--praise:var(--ld10);
+--virtue:var(--ld11);--act:var(--ld12);--wrap:var(--ld13);--move:var(--ld14);
+--start:#e5483c;--goal:#2b58b0;--accent:#e5483c}
+:root{--ld1:#d9f1fb;--ld2:#86cfec;--ld3:#1b2832;--ld4:#4a5e6b;--ld5:#ffffff;--ld6:#2b5a72;--ld7:#fff1a0;--ld8:#ffcfdb;--ld9:#ffd7ad;--ld10:#e3d4fb;--ld11:#ccedae;--ld12:#b8ebde;--ld13:#ffc7b9;--ld14:#ffffff;--ld15:#5aa9c9;--ld16:#f1f8fc;--ld17:#eef6fa;--ld18:#e5eef3}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--ld1:#0c1d29;--ld2:#173a50;--ld3:#eef5f8;--ld4:#a9bfcc;--ld5:#1b3243;--ld6:#6fa6c2;--ld7:#5b5016;--ld8:#5e2a3a;--ld9:#5c3b17;--ld10:#41335f;--ld11:#2f4d22;--ld12:#1f4a41;--ld13:#5a2e23;--ld14:#284a5f;--ld15:#0a2535;--ld16:#22404f;--ld17:#26475a;--ld18:#26475a}}
+:root[data-theme=dark]{--ld1:#0c1d29;--ld2:#173a50;--ld3:#eef5f8;--ld4:#a9bfcc;--ld5:#1b3243;--ld6:#6fa6c2;--ld7:#5b5016;--ld8:#5e2a3a;--ld9:#5c3b17;--ld10:#41335f;--ld11:#2f4d22;--ld12:#1f4a41;--ld13:#5a2e23;--ld14:#284a5f;--ld15:#0a2535;--ld16:#22404f;--ld17:#26475a;--ld18:#26475a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Gowun Dodum",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,.j{font-family:Jua,"Gowun Dodum",sans-serif;font-weight:400}
+button{font:inherit;font-family:Jua,sans-serif;min-height:44px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);padding:6px 14px;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.wrap{max-width:1240px;margin:0 auto;padding:clamp(10px,2vw,24px)}
+#board{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));grid-template-rows:repeat(6,minmax(86px,auto));gap:5px;background:var(--board);padding:10px;border-radius:22px;box-shadow:0 6px 0 var(--ld15)}
+.cell{position:relative;border-radius:12px;padding:6px 7px 26px;font-family:Jua,sans-serif;font-size:clamp(12px,1.25vw,16px);line-height:1.25;display:flex;flex-direction:column;border:2px solid transparent;box-shadow:inset 0 -3px 0 rgba(0,0,0,.08)}
+.cell .num{font-size:12px;opacity:.6}
+.cell .lab{flex:1;word-break:keep-all}
+.cell .sl,.mid{display:none}
+.ic{position:absolute;right:4px;top:3px;width:17px;height:17px}.cell.start .ic,.cell.goal .ic{position:static;width:34px;height:34px}
+.mas{display:block;margin:0 auto}.mas.jump{animation:jump .6s ease-in-out 3}@keyframes jump{40%{transform:translateY(-14px) rotate(-4deg)}70%{transform:translateY(0) rotate(3deg)}}
+.spark{position:absolute;width:22px;height:22px;animation:tw 1.4s ease-in-out infinite}@keyframes tw{50%{transform:scale(.5);opacity:.4}}
+.stage{position:relative;width:fit-content;margin:0 auto}
+.home .danger{font-size:18px}.danger{background:#c8372d!important;color:#fff!important;border-color:#8e241c!important}
+.linkb{border:0;background:none;color:var(--soft);text-decoration:underline;font-family:"Gowun Dodum",sans-serif;font-size:15px}
+.home{text-align:center;padding:10px 0}.hlogo{font-family:Jua,sans-serif;font-size:clamp(52px,10vw,88px);line-height:1;color:var(--accent);text-shadow:0 5px 0 var(--story)}.home p{font-size:18px;color:var(--soft);word-break:keep-all}.home .acts{justify-content:center}.home .main{font-size:22px;padding:8px 26px}
+.cell.move{border:2px dashed var(--line)}
+.cell.start{background:var(--start);color:#fff;justify-content:center;align-items:center;font-size:clamp(16px,2vw,26px)}
+.cell.goal{background:var(--goal);color:#fff;justify-content:center;align-items:center;font-size:clamp(16px,2vw,26px)}
+.cell.hit{outline:4px solid var(--accent);outline-offset:-2px}
+.toks{position:absolute;left:5px;bottom:4px;display:flex;gap:3px;flex-wrap:wrap}
+.tok{width:20px;height:20px;border-radius:50%;border:2px solid #fff;box-shadow:0 2px 0 rgba(0,0,0,.3);color:#fff;font:12px/16px Jua,sans-serif;text-align:center}
+.tok.now{animation:bob .8s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-4px)}}
+#panel{grid-area:2/2/6/10;background:var(--card);border-radius:18px;padding:14px 18px;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:14px 22px;align-content:center}
+#below #panel{margin-top:14px}
+.title{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.title h1{margin:0;font-size:clamp(30px,3.6vw,44px);line-height:1.05;color:var(--accent)}
+.title .book{color:var(--soft)}
+.turn{font-family:Jua,sans-serif;font-size:22px;display:flex;align-items:center;gap:8px;margin:8px 0}
+.turn .tok{width:28px;height:28px;font-size:15px;line-height:24px}
+.diceRow{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.die{width:76px;height:76px;border-radius:16px;background:#fff;border:3px solid #22323c;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:9px;box-shadow:0 4px 0 #22323c}
+.die i{width:13px;height:13px;border-radius:50%;place-self:center;background:transparent}
+.die i.on{background:#22323c}
+.die.roll{animation:shake .12s linear infinite}
+@keyframes shake{25%{transform:rotate(-12deg)}75%{transform:rotate(12deg)}}
+#rollBtn{background:var(--accent);color:#fff;border-color:#a92f26;font-size:22px;padding:8px 22px;box-shadow:0 4px 0 #a92f26}
+#rollBtn:disabled{opacity:.5;cursor:default}
+.tools{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.tools button{font-size:15px;padding:4px 10px}
+.players{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.players li{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:10px;background:var(--ld16)}
+.players li.cur{outline:3px solid var(--accent)}
+.players .where{margin-left:auto;color:var(--soft);font-size:14px;white-space:nowrap}
+.rules{font-size:15px;color:var(--soft);margin:8px 0 0;padding-left:1.2em}
+.log{font-size:14px;color:var(--soft);margin-top:8px;min-height:3em}
+@media(max-width:700px){#board{gap:3px;padding:6px;grid-template-rows:repeat(6,minmax(66px,auto))}.cell{padding:3px 3px 20px;font-size:11px}.cell .lab{display:none}.cell:not(.start):not(.goal) .ic,.cell .pt{display:none}.cell.start .ic{display:none}.cell.goal .ic{width:20px;height:20px}.cell .sl{display:block;flex:1;word-break:break-all;line-height:1.15;font-size:11px}.cell .num{font-size:10px;opacity:.6}.mid{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;grid-area:2/2/6/10;text-align:center;font-family:Jua,sans-serif;color:#1b2832}.mid b{font-weight:400;font-size:40px;line-height:1;color:var(--accent);text-shadow:0 3px 0 #fff}.mid span{font-size:16px}.cell.start,.cell.goal{font-size:13px;padding:2px}.tok{width:15px;height:15px;font-size:10px;line-height:11px;border-width:1px}#panel{grid-template-columns:1fr}}
+@media(min-width:701px){#below{display:none}.mid{grid-area:2/2/6/10}}
+</style>
+<div class="wrap">
+  <div id="board"></div>
+  <div id="below"></div>
+  <p style="font-size:13px;color:var(--soft);text-align:center;margin:10px 0 0">독서마블 판 형식을 본떠 만든 교실용 활동판입니다. 게임은 화면(탭)마다 따로 진행되어 여러 모둠이 동시에 해도 섞이지 않습니다.</p>
+</div>
+
+<style>
+#ov{position:fixed;inset:0;background:rgba(10,25,35,.55);display:none;align-items:center;justify-content:center;padding:16px;z-index:10}
+#ov.show{display:flex}
+.box{background:var(--card);border-radius:22px;max-width:620px;width:100%;max-height:92vh;overflow:auto;padding:clamp(18px,3vw,30px);border:4px solid var(--line);animation:pop .25s ease-out}
+@keyframes pop{from{transform:scale(.9);opacity:0}}
+.box h2{margin:0 0 6px;font-size:clamp(24px,3.2vw,34px);line-height:1.15;word-break:keep-all}
+.tag{display:inline-block;font-family:Jua,sans-serif;padding:2px 12px;border-radius:99px;font-size:15px;margin-bottom:10px;color:var(--ink)}
+.q{font-family:Jua,sans-serif;font-size:clamp(24px,3.4vw,34px);line-height:1.3;margin:6px 0 12px;word-break:keep-all}
+.hint{color:var(--soft);margin:0 0 12px}
+.words{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 14px}
+.words span{padding:3px 10px;border-radius:99px;background:var(--ld17);font-size:15px}
+.words.pos span{background:var(--feel)}.words.vir span{background:var(--virtue)}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.acts .main{background:var(--accent);color:#fff;border-color:#a92f26}
+.big{font-family:Jua,sans-serif;font-size:clamp(34px,6vw,56px);text-align:center;color:var(--accent);padding:24px 0}
+.timer{height:14px;border-radius:99px;background:var(--ld18);overflow:hidden;margin:8px 0}
+.timer b{display:block;height:100%;width:100%;background:var(--accent);transition:width 1s linear}
+.form{display:grid;gap:10px}
+.form label{display:grid;gap:4px;font-family:Jua,sans-serif}
+.form input,.form select{font:16px "Gowun Dodum",sans-serif;padding:10px;border-radius:10px;border:2px solid var(--line);background:var(--card);color:var(--ink);min-height:44px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.rank{font-family:Jua,sans-serif;font-size:22px;list-style:none;padding:0}
+.rank li{padding:6px 0;display:flex;gap:10px;align-items:center}
+.pts{font-family:Jua,sans-serif;font-size:clamp(30px,5vw,42px);text-align:center;color:#1b9e5e;line-height:1.1}
+.dblb{display:inline-block;background:#ffc53d;color:#1b2832;font-family:Jua,sans-serif;padding:4px 12px;border-radius:10px;margin:0 0 4px}
+.hint6{font-family:Jua,sans-serif;font-size:15px;color:#7a5200;background:#ffe89a;padding:4px 12px;border-radius:99px}
+.bd{font-family:Jua,sans-serif;font-size:13px;background:#ffc53d;color:#1b2832;border-radius:99px;padding:0 8px}
+.chk{display:flex!important;grid-template-columns:none;align-items:center;gap:10px;font-family:"Gowun Dodum",sans-serif!important}.chk input{width:24px;height:24px;min-height:0!important}
+.scroll{overflow-x:auto}.sc{width:100%;border-collapse:collapse;font-size:17px}.sc th,.sc td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}.sc th{font-family:Jua,sans-serif;font-weight:400;color:var(--soft)}.sc td:nth-child(2),.sc th:nth-child(2){text-align:left}.sc tr.win td{background:var(--story)}
+.cell .pt{position:absolute;right:5px;bottom:4px;font-size:12px;line-height:1.4;background:rgba(255,255,255,.75);color:#1b2832;border-radius:99px;padding:0 7px}
+</style>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="m-book" viewBox="0 0 120 112">
+ <ellipse cx="60" cy="106" rx="40" ry="5" fill="#000" opacity=".12"/>
+ <path d="M12 58 L2 44" stroke="#2b3a44" stroke-width="4" stroke-linecap="round"/><circle cx="2" cy="42" r="5" fill="#ffd9a8" stroke="#2b3a44" stroke-width="2.5"/>
+ <path d="M108 58 L118 44" stroke="#2b3a44" stroke-width="4" stroke-linecap="round"/><circle cx="118" cy="42" r="5" fill="#ffd9a8" stroke="#2b3a44" stroke-width="2.5"/>
+ <ellipse cx="46" cy="101" rx="9" ry="5" fill="#2b3a44"/><ellipse cx="74" cy="101" rx="9" ry="5" fill="#2b3a44"/>
+ <path d="M60 36 Q33 24 6 32 L6 94 Q33 86 60 98 Q87 86 114 94 L114 32 Q87 24 60 36Z" fill="#e5483c" stroke="#2b3a44" stroke-width="3" stroke-linejoin="round"/>
+ <path d="M60 30 Q35 18 12 26 L12 86 Q35 78 60 90Z" fill="#fff" stroke="#2b3a44" stroke-width="3" stroke-linejoin="round"/>
+ <path d="M60 30 Q85 18 108 26 L108 86 Q85 78 60 90Z" fill="#fffbea" stroke="#2b3a44" stroke-width="3" stroke-linejoin="round"/>
+ <path d="M20 36 Q36 31 50 37M20 76 Q36 71 50 78M70 37 Q84 31 100 36M70 78 Q84 71 100 76" stroke="#c9d6dd" stroke-width="2" fill="none" stroke-linecap="round"/>
+ <circle cx="42" cy="54" r="5" fill="#2b3a44"/><circle cx="43.6" cy="52.4" r="1.7" fill="#fff"/>
+ <circle cx="78" cy="54" r="5" fill="#2b3a44"/><circle cx="79.6" cy="52.4" r="1.7" fill="#fff"/>
+ <ellipse cx="32" cy="64" rx="6.5" ry="4" fill="#ff9fb3" opacity=".85"/><ellipse cx="88" cy="64" rx="6.5" ry="4" fill="#ff9fb3" opacity=".85"/>
+ <path d="M51 63 Q60 72 69 63" stroke="#2b3a44" stroke-width="3.2" fill="#ff7a8a" stroke-linecap="round" stroke-linejoin="round"/>
+</symbol>
+<symbol id="i-book" viewBox="0 0 24 24"><path d="M12 6Q7 3 2 5v14q5-2 10 1q5-3 10-1V5q-5-2-10 1z" fill="#fff" stroke="#2b3a44" stroke-width="1.6" stroke-linejoin="round"/><path d="M12 6v14" stroke="#2b3a44" stroke-width="1.6"/></symbol>
+<symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 21s-7-4.5-9.5-9A5 5 0 0 1 12 6a5 5 0 0 1 9.5 6C19 16.5 12 21 12 21z" fill="#ff6b8a" stroke="#2b3a44" stroke-width="1.4"/><circle cx="7.5" cy="10" r="1.6" fill="#fff" opacity=".8"/></symbol>
+<symbol id="i-cloud" viewBox="0 0 24 24"><path d="M6 17a4 4 0 0 1 0-8 5 5 0 0 1 9-2 4 4 0 0 1 4 5 3 3 0 0 1-1 5z" fill="#fff" stroke="#2b3a44" stroke-width="1.5"/><circle cx="5" cy="21" r="1.4" fill="#fff" stroke="#2b3a44" stroke-width="1.2"/></symbol>
+<symbol id="i-star" viewBox="0 0 24 24"><polygon points="12,2 15,9 22,9.5 16.5,14 18.5,21 12,17 5.5,21 7.5,14 2,9.5 9,9" fill="#ffc53d" stroke="#2b3a44" stroke-width="1.4" stroke-linejoin="round"/></symbol>
+<symbol id="i-sprout" viewBox="0 0 24 24"><path d="M12 21V11" stroke="#2b3a44" stroke-width="1.6"/><path d="M12 12C12 7 8 5 3 6c0 5 4 7 9 6z" fill="#5cc46f" stroke="#2b3a44" stroke-width="1.4"/><path d="M12 10c0-4 3-6 8-6 0 5-3 7-8 6z" fill="#8edb6c" stroke="#2b3a44" stroke-width="1.4"/></symbol>
+<symbol id="i-smile" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#ffd54a" stroke="#2b3a44" stroke-width="1.5"/><circle cx="8.5" cy="10" r="1.4" fill="#2b3a44"/><circle cx="15.5" cy="10" r="1.4" fill="#2b3a44"/><path d="M7.5 14q4.5 4 9 0" stroke="#2b3a44" stroke-width="1.5" fill="none" stroke-linecap="round"/></symbol>
+<symbol id="i-talk" viewBox="0 0 24 24"><path d="M4 4h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-9l-5 4v-4H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z" fill="#fff" stroke="#2b3a44" stroke-width="1.5" stroke-linejoin="round"/><circle cx="8" cy="10.5" r="1.3" fill="#e5483c"/><circle cx="12" cy="10.5" r="1.3" fill="#e5483c"/><circle cx="16" cy="10.5" r="1.3" fill="#e5483c"/></symbol>
+<symbol id="i-arrow" viewBox="0 0 24 24"><path d="M3 9h10V4l8 8-8 8v-5H3z" fill="#5ab0e0" stroke="#2b3a44" stroke-width="1.5" stroke-linejoin="round"/></symbol>
+<symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 22V3" stroke="#fff" stroke-width="2" stroke-linecap="round"/><path d="M6 4h12l-3 4 3 4H6z" fill="#ffd54a" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/></symbol>
+<symbol id="i-crown" viewBox="0 0 24 24"><path d="M3 18 2 7l6 5 4-8 4 8 6-5-1 11z" fill="#ffc53d" stroke="#2b3a44" stroke-width="1.5" stroke-linejoin="round"/><circle cx="12" cy="13" r="1.6" fill="#e5483c"/></symbol>
+<symbol id="i-key" viewBox="0 0 48 48"><path d="M24 23 42 41M34 33l4-4M38 37l4-4" stroke="#2b3a44" stroke-width="7" stroke-linecap="round"/><path d="M24 23 42 41M34 33l4-4M38 37l4-4" stroke="#ffc53d" stroke-width="3.5" stroke-linecap="round"/><circle cx="15" cy="17" r="11" fill="#ffc53d" stroke="#2b3a44" stroke-width="2.5"/><circle cx="15" cy="17" r="4.5" fill="#fff" stroke="#2b3a44" stroke-width="2"/><circle cx="11" cy="11" r="2" fill="#fff" opacity=".8"/></symbol>
+<symbol id="i-sparkle" viewBox="0 0 24 24"><path d="M12 1l2.5 8.5L23 12l-8.5 2.5L12 23l-2.5-8.5L1 12l8.5-2.5z" fill="#ffd54a"/></symbol>
+</defs></svg>
+<div id="ov" role="dialog" aria-modal="true"><div class="box" id="box"></div></div>
+
+<script>
+{
+const CAT={story:['이야기','var(--story)'],feel:['감정','var(--feel)'],if:['내가 만일','var(--if)'],praise:['칭찬','var(--praise)'],virtue:['미덕','var(--virtue)'],act:['함께 해요','var(--act)'],wrap:['마무리','var(--wrap)'],move:['이동','var(--move)']};
+const CELLS=[
+{t:'start',s:'출발'},
+{t:'story',q:'등장인물은 누구인가요?'},
+{t:'story',q:'언제, 어디에서 일어난 일인가요?'},
+{t:'story',q:'어떤 일이 있었나요?'},
+{t:'story',q:'요약하세요. (30초 이내)',timer:30},
+{t:'story',q:'마음에 와 닿은 문장은? 그 이유는?'},
+{t:'story',q:'나만의 제목을 붙인다면? 그 이유는?'},
+{t:'move',m:'back',n:1,q:'뒤로 1칸'},
+{t:'story',q:'가장 기억에 남는 장면은? 그 이유는?'},
+{t:'feel',q:'{A은} (     )했을 때 어떤 감정일까요?',w:'emo'},
+{t:'move',m:'fwd',n:3,q:'앞으로 3칸'},
+{t:'feel',q:'{B은} (     )했을 때 어떤 감정일까요?',w:'emo'},
+{t:'act',q:'친구 한 사람 한 사람과 손바닥을 마주치며 “잘 생겼다!” “참 예쁘다!” 말해 주세요.'},
+{t:'if',q:'내가 만일 {A였다면} (     )했을 때 어떻게 했을까요?'},
+{t:'if',q:'내가 만일 {B였다면} (     )했을 때 어떻게 했을까요?'},
+{t:'move',m:'others',n:2,q:'나 외의 모든 친구 앞으로 2칸'},
+{t:'praise',q:'{A을} 칭찬해 주세요.'},
+{t:'praise',q:'{B을} 칭찬해 주세요.'},
+{t:'virtue',q:'{A이} 가진 미덕은? 그 이유는?',w:'vir'},
+{t:'virtue',q:'{B이} 가진 미덕은? 그 이유는?',w:'vir'},
+{t:'virtue',q:'{A이} 가진 미덕을 내가 실천할 수 있는 방법은?',w:'vir'},
+{t:'virtue',q:'{B이} 가진 미덕을 내가 실천할 수 있는 방법은?',w:'vir'},
+{t:'act',q:'“나는 멋진 사람이다!” 크게 3번 외쳐요.'},
+{t:'wrap',q:'책을 읽고 느낀 점(소감)은?'},
+{t:'wrap',q:'책(글)을 읽으며 떠오른 사람은? 그 이유는?'},
+{t:'wrap',q:'누구에게 추천하고 싶나요? 그 이유는?'},
+{t:'wrap',q:'더 읽어 보고 싶은 책은? 그 이유는?'},
+{t:'goal',s:'도착'}];
+const LAST=CELLS.length-1;
+const PTS=[0,10,10,10,15,15,15,0,15,15,0,15,10,20,20,0,10,10,15,15,20,20,10,20,15,15,15,0];
+const SHORT=['출발','등장인물','때와 곳','있었던 일','30초 요약','와 닿은 문장','나만의 제목','뒤로 1칸','기억에 남는 장면','{A} 감정','앞으로 3칸','{B} 감정','손바닥 짝!','내가 {A라면}','내가 {B라면}','모두 앞으로 2칸','{A} 칭찬','{B} 칭찬','{A} 미덕','{B} 미덕','{A} 미덕 실천','{B} 미덕 실천','나는 멋져!','느낀 점','떠오른 사람','추천하기','더 읽을 책','도착'];
+const EMO_P=['기쁜','행복한','신나는','설레는','뿌듯한','감동적인','고마운','반가운','편안한','자랑스러운','든든한','홀가분한','기대되는','만족스러운'];
+const EMO_N=['슬픈','화난','속상한','서운한','외로운','두려운','불안한','걱정되는','억울한','부끄러운','당황한','미안한','답답한','실망한','질투 나는','후회되는'];
+const VIR=['감사','겸손','근면','끈기','너그러움','배려','봉사','사랑','상냥함','소신','신뢰','열정','예의','용기','우정','유연성','이해','인내','자율','절제','정돈','정의로움','정직','존중','창의성','책임감','친절','탁월함','한결같음','협동','화합','용서','믿음직함','사려'];
+const GOOD=['정말 대단해!','멋진 생각이야!','훌륭해!'],OK=['괜찮아!','힘내! 다음엔 할 수 있어!'];
+const COLORS=['#e5483c','#2f7de1','#1b9e5e','#e39a0c'];
+const pos2grid=i=>i<=9?[1,i+1]:i<=13?[i-8,10]:i<=23?[6,10-(i-14)]:[6-(i-23),1];
+const PIPS={1:[4],2:[0,8],3:[0,4,8],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const KEY='reading-marble-v1';
+let S=null,hist=[],busy=false,tmr=null,die=1;
+
+let AC=null,soundOn=true;try{soundOn=localStorage.getItem(KEY+'-snd')!=='0'}catch(e){}
+function ac(){if(!soundOn)return null;try{AC=AC||new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();return AC}catch(e){return null}}
+function noise(t0,freq,dur,vol){const a=ac();if(!a)return;const len=Math.max(1,Math.floor(a.sampleRate*dur)),buf=a.createBuffer(1,len,a.sampleRate),d=buf.getChannelData(0);
+ for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,3);const sr=a.createBufferSource();sr.buffer=buf;const f=a.createBiquadFilter();f.type='bandpass';f.frequency.value=freq;f.Q.value=1.5;
+ const g=a.createGain();g.gain.value=vol;sr.connect(f);f.connect(g);g.connect(a.destination);sr.start(a.currentTime+t0)}
+function tone(t0,freq,dur,vol,type){const a=ac();if(!a)return;const t=a.currentTime+t0,o=a.createOscillator(),g=a.createGain();o.type=type||'triangle';o.frequency.value=freq;
+ g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+0.01);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+dur+0.05)}
+const SND={rattle(){for(let k=0;k<11;k++)noise(k*0.06+Math.random()*0.02,1500+Math.random()*2000,0.035,0.6)},
+ land(){noise(0,500,0.1,1);noise(0.08,800,0.06,0.5)},
+ step(){tone(0,700,0.07,0.12)},
+ good(){[523,659,784,1047].forEach((f,i)=>tone(i*0.09,f,0.3,0.2))},
+ ok(){[392,494,587].forEach((f,i)=>tone(i*0.14,f,0.35,0.16,'sine'))},
+ up(){[392,523,659].forEach((f,i)=>tone(i*0.08,f,0.2,0.18,'square'))},
+ down(){[523,392].forEach((f,i)=>tone(i*0.12,f,0.25,0.18,'square'))},
+ card(){tone(0,880,0.12,0.12,'sine');tone(0.06,1320,0.15,0.08,'sine')},
+ key(){[784,988,1175,1568,1976].forEach((f,i)=>tone(i*0.07,f,0.3,0.15,'sine'))},
+ goal(){[523,659,784,659,784,1047].forEach((f,i)=>tone(i*0.12,f,0.35,0.22))}};
+function sndLabel(){const b=panel&&panel.querySelector('#sndBtn');if(b)b.textContent=soundOn?'소리 끄기':'소리 켜기'}
+const ICON={story:'book',feel:'heart',if:'cloud',praise:'star',virtue:'sprout',act:'smile',wrap:'talk'};
+const ico=(n,st)=>`<svg class="ic" aria-hidden="true" style="${st||''}"><use href="#i-${n}"/></svg>`;
+const mas=(w,cls,extra)=>`<div class="stage">${extra||''}<svg class="mas ${cls||''}" width="${w}" height="${Math.round(w*112/120)}" aria-hidden="true"><use href="#m-book"/></svg></div>`;
+const sparks=()=>[[-14,8],[ -6,70],[104,4],[112,60]].map(([x,y],k)=>`<svg class="spark" style="left:${x}%;top:${y}%;animation-delay:${k*.3}s"><use href="#i-sparkle"/></svg>`).join('');
+function hasF(w){const c=w.charCodeAt(w.length-1);return c>=0xAC00&&c<=0xD7A3&&(c-0xAC00)%28!==0}
+function fill(q){return q.replace(/\{([AB])(은|을|이|였다면|라면)?\}/g,(_,k,j)=>{const n=(S?(k==='A'?S.A:S.B):'')||(k==='A'?'주인공':'다른 인물');const h=hasF(n);
+ const e=!j?'':j==='은'?(h?'은':'는'):j==='을'?(h?'을':'를'):j==='이'?(h?'이':'가'):j==='라면'?(h?'이라면':'라면'):(h?'이었다면':'였다면');return '<b>'+esc(n)+'</b>'+e})}
+function shortLab(c){return c.s||fill(c.q)}
+function save(){try{sessionStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function load(){try{localStorage.removeItem(KEY)}catch(e){}try{const v=JSON.parse(sessionStorage.getItem(KEY)||'null');if(v&&v.players)return v}catch(e){}return null}
+const tokHTML=(p,i,now)=>`<span class="tok${now?' now':''}" style="background:${p.color}" title="${esc(p.name)}">${S?S.players.indexOf(p)+1:''}</span>`;
+
+function buildBoard(){
+ $('board').innerHTML=CELLS.map((c,i)=>{const [r,col]=pos2grid(i);const st=`grid-row:${r};grid-column:${col};`;
+  if(c.t==='start'||c.t==='goal')return `<div class="cell ${c.t}" style="${st}" id="c${i}">${ico(c.t==='start'?'flag':'crown')}${c.s}<div class="toks"></div></div>`;
+  return `<div class="cell ${c.t==='move'?'move':''}" style="${st}background:${CAT[c.t][1]}" id="c${i}"><span class="num">${i}</span>${ico(c.t==='move'?'arrow':ICON[c.t],c.m==='back'?'transform:scaleX(-1)':'')}<span class="lab">${fill(c.q)}</span><span class="sl">${fill(SHORT[i])}</span>${PTS[i]?`<span class="pt">${PTS[i]}점</span>`:''}<div class="toks"></div></div>`}).join('')+`<div class="mid"><svg width="70" height="65" aria-hidden="true"><use href="#m-book"/></svg><b>독서마블</b><span id="midBook"></span><span id="midTurn">아래에서 주사위를 굴려요</span></div>`;
+ placePanel();
+}
+function panelHTML(){return `<div id="panel"><div>
+ <div class="title"><svg width="54" height="50" aria-hidden="true" style="align-self:center"><use href="#m-book"/></svg><h1>독서마블</h1><span class="book j" id="bookT"></span></div>
+ <div class="turn" id="turn"></div>
+ <div class="diceRow"><div class="die" id="die" aria-live="polite"></div><button id="rollBtn">주사위 굴리기</button><span class="hint6" id="hint6">6이 나오면 황금열쇠!</span></div>
+ <div class="tools"><button id="undoBtn">한 차례 되돌리기</button><button id="emoBtn">감정 낱말</button><button id="virBtn">미덕 낱말</button><button id="ruleBtn">규칙</button><button id="sndBtn"></button><button id="endBtn">게임 끝내기</button><button id="homeBtn">처음으로</button></div>
+ </div><div><ul class="players" id="plist"></ul><div class="log" id="log"></div></div></div>`}
+let panel=null;
+function placePanel(){if(!panel){const t=document.createElement('div');t.innerHTML=panelHTML();panel=t.firstElementChild;bindPanel()}
+ const narrow=matchMedia('(max-width:700px)').matches;(narrow?$('below'):$('board')).appendChild(panel)}
+function drawDie(n){$('die').innerHTML=[...Array(9)].map((_,k)=>`<i class="${PIPS[n].includes(k)?'on':''}"></i>`).join('');$('die').setAttribute('aria-label','주사위 '+n)}
+
+function render(){
+ if(!S)return;
+ document.querySelectorAll('.cell .toks').forEach(t=>t.innerHTML='');
+ document.querySelectorAll('.cell.hit').forEach(c=>c.classList.remove('hit'));
+ S.players.forEach((p,i)=>{$('c'+p.pos).querySelector('.toks').insertAdjacentHTML('beforeend',tokHTML(p,i,i===S.turn&&!S.over))});
+ const p=S.players[S.turn];
+ $('c'+p.pos).classList.add('hit');
+ $('bookT').textContent=[S.team,S.book?'『'+S.book+'』':''].filter(Boolean).join(' · ');
+ $('turn').innerHTML=S.over?'게임이 끝났어요!':`${tokHTML(p,S.turn)} <span>${esc(p.name)} 차례</span>`;
+ $('plist').innerHTML=S.players.map((q,i)=>`<li class="${i===S.turn&&!S.over?'cur':''}">${tokHTML(q,i)}<span class="j">${esc(q.name)}</span>${q.dbl?'<span class="bd">x2</span>':''}${q.skip?'<span class="bd">무인도</span>':''}<span class="where">${q.done?(q.arrived?'도착':'끝'):q.pos===0?'출발':q.pos+'번 칸'} · <b class="j" style="color:var(--ink);font-weight:400">${tot(q)}점</b></span></li>`).join('');
+ $('hint6').style.display=S.keysOn&&!S.over?'':'none';
+ $('midBook').textContent=[S.team,S.book?'『'+S.book+'』':''].filter(Boolean).join(' · ');$('midTurn').textContent=S.over?'게임 끝!':p.name+' 차례';
+ $('log').innerHTML=S.log.slice(-3).map(esc).join('<br>');
+ $('rollBtn').disabled=busy||S.over;$('undoBtn').disabled=busy||!hist.length;
+ drawDie(die);save();
+}
+function addLog(t){S.log.push(t);if(S.log.length>30)S.log.shift()}
+
+function openBox(html){clearInterval(tmr);$('box').innerHTML=html;$('ov').classList.add('show');const b=$('box').querySelector('.main,button,input');b&&b.focus()}
+function closeBox(){clearInterval(tmr);$('ov').classList.remove('show')}
+
+function wordsHTML(kind){if(kind==='emo')return `<p class="hint">이런 감정 낱말을 골라 써 보세요.</p><div class="words pos">${EMO_P.map(w=>`<span>${w}</span>`).join('')}</div><div class="words">${EMO_N.map(w=>`<span>${w}</span>`).join('')}</div>`;
+ if(kind==='vir')return `<p class="hint">이런 미덕 낱말을 골라 써 보세요.</p><div class="words vir">${VIR.map(w=>`<span>${w}</span>`).join('')}</div>`;return ''}
+
+async function step(p,dir,n){for(let k=0;k<n;k++){const np=p.pos+dir;if(np<0||np>LAST)break;p.pos=np;render();SND.step();await sleep(230);if(p.pos===LAST)break}}
+const BON=[50,30,20,10];const tot=p=>p.sc.q+p.sc.m+p.sc.a;
+function finish(p){if(!p.done){S.rankN=(S.rankN||0)+1;p.done=S.rankN;p.arrived=true;p.sc.a=BON[p.done-1]||0;addLog(`${p.name} ${p.done}번째 도착! +${p.sc.a}점`)}}
+
+async function roll(){
+ if(busy||!S||S.over)return;
+ hist.push(JSON.stringify(S));if(hist.length>20)hist.shift();
+ busy=true;render();
+ const d=$('die');d.classList.add('roll');SND.rattle();
+ for(let k=0;k<8;k++){die=1+Math.floor(Math.random()*6);drawDie(die);await sleep(80)}
+ d.classList.remove('roll');SND.land();
+ const p=S.players[S.turn];addLog(`${p.name}: 주사위 ${die}`);S.key=!!S.keysOn&&die===6;
+ await sleep(250);await step(p,1,die);land(p,true);
+}
+function land(p,allowMove){
+ const c=CELLS[p.pos];
+ if(p.pos===LAST){finish(p);S.key=false;S.extra=false;busy=false;render();SND.goal();
+  openBox(`${mas(130,'jump',sparks()+'<svg style="position:absolute;left:50%;top:-30px;width:50px;height:44px;transform:translateX(-50%)"><use href="#i-crown"/></svg>')}<div class="big" style="padding-top:8px">${esc(p.name)} 도착!</div><p class="q" style="text-align:center">${p.done}번째로 도착했어요!</p><div class="pts">도착 보너스 +${p.sc.a}점</div><p class="hint" style="text-align:center">최종 순위는 마지막에 점수를 모두 더해서 정해요.</p><div class="acts" style="justify-content:center"><button class="main" id="okB">좋아요</button></div>`);
+  $('okB').onclick=()=>{closeBox();next()};return}
+ if(c.t==='move'){
+  if(!allowMove){busy=false;render();next();return}
+  openBox(`<span class="tag" style="background:var(--move);border:2px dashed var(--line)">이동 칸</span><h2>${esc(c.q)}</h2><p class="hint">${c.m==='others'?esc(p.name)+'를 뺀 모든 친구의 말이 2칸 앞으로 갑니다.':''}</p><div class="acts"><button class="main" id="mvB">이동하기</button></div>`);
+  $('mvB').onclick=async()=>{closeBox();(c.m==='back'?SND.down:SND.up)();
+   if(c.m==='others'){for(const q of S.players){if(q!==p&&!q.done){await step(q,1,2);if(q.pos===LAST)finish(q)}}addLog(`다른 친구들 모두 2칸 앞으로`);busy=false;render();next()}
+   else{await step(p,c.m==='back'?-1:1,c.n);addLog(`${p.name}: ${c.q}`);land(p,false)}};
+  return}
+ busy=false;render();SND.card();showQ(p,c);
+}
+function showQ(p,c){
+ const blank=/\(\s+\)/.test(c.q),P=PTS[p.pos],why=/이유/.test(c.q),m=p.dbl?2:1;
+ openBox(`<span class="tag" style="background:${CAT[c.t][1]}">${CAT[c.t][0]} · ${p.pos}번 칸</span>
+ <h2 class="j" style="color:${p.color}">${esc(p.name)}</h2>${p.dbl?'<p class="dblb">더블 찬스 적용! 이번 점수는 2배예요</p>':''}<p class="q">${fill(c.q)}</p>
+ ${blank?'<p class="hint">빈칸에는 책 속 상황을 스스로 골라 넣어 말해 보세요.</p>':''}
+ ${c.timer?`<div class="timer"><b id="tb"></b></div><div class="acts" style="margin:0"><button id="tB">30초 타이머 시작</button><span class="j" id="tL" style="align-self:center;font-size:22px"></span></div>`:''}
+ ${wordsHTML(c.w)}
+ <div class="acts">${c.t==='act'?`<button class="main" id="yB">했어요! +${P*m}점</button>`:`<button class="main" id="yB">생각을 말했어요 +${P*m}점</button>${why?`<button class="main" id="rB">이유까지 말했어요 +${(P+5)*m}점</button>`:''}<button id="nB">다음에 말할게요</button>`}</div>`);
+ if(c.timer){$('tB').onclick=()=>{let t=c.timer;$('tL').textContent=t+'초';clearInterval(tmr);$('tb').style.width='100%';
+  tmr=setInterval(()=>{t--;$('tL').textContent=t>0?t+'초':'시간 끝!';$('tb').style.width=(t/c.timer*100)+'%';if(t<=0)clearInterval(tmr)},1000)}}
+ $('yB').onclick=()=>award(p,P);
+ if($('rB'))$('rB').onclick=()=>award(p,P+5);
+ if($('nB'))$('nB').onclick=()=>cheer(pick(OK),p,false,0);
+}
+function award(p,n){let d=false;if(p.dbl){n*=2;p.dbl=false;d=true}p.sc.q+=n;addLog(`${p.name} +${n}점${d?' (더블)':''}`);cheer(pick(GOOD),p,true,n,d)
+}
+function cheer(msg,p,good,pts,d){(good?SND.good:SND.ok)();openBox(`${mas(120,'jump',good?sparks():'')}<div class="big" style="padding-top:8px;color:${good?'var(--accent)':'var(--goal)'}">“${msg}”</div>${pts?`<div class="pts">+${pts}점${d?' 더블!':''}</div>`:''}<p class="hint" style="text-align:center">모두 함께 ${esc(p.name)}에게 말해 주세요.</p><div class="acts" style="justify-content:center"><button class="main" id="okB">계속하기</button></div>`);$('okB').onclick=()=>{closeBox();next()}}
+
+function next(){
+ const cur=S.players[S.turn];
+ if(S.key&&!cur.done){S.key=false;render();drawKey(cur);return}
+ S.key=false;
+ if(S.extra&&!cur.done){S.extra=false;addLog(`${cur.name} 한 번 더 굴려요!`);render();return}
+ S.extra=false;
+ if(S.players.filter(q=>!q.done).length<=1){endGame();return}
+ let t=S.turn;do{t=(t+1)%S.players.length}while(S.players[t].done);S.turn=t;
+ const np=S.players[t];
+ if(np.skip){np.skip=false;addLog(`${np.name} 무인도에서 한 번 쉬어요`);render();
+  openBox(`${mas(100)}<h2 style="text-align:center">${esc(np.name)}, 무인도에서 쉬는 중</h2><p class="hint" style="text-align:center">이번 차례는 쉬어요. 다음 차례부터 다시 출발!</p><div class="acts" style="justify-content:center"><button class="main" id="okB">다음 친구 차례</button></div>`);
+  $('okB').onclick=()=>{closeBox();next()};return}
+ render();
+}
+function endGame(){S.players.filter(q=>!q.done).forEach(q=>{S.rankN=(S.rankN||0)+1;q.done=S.rankN});S.over=true;S.key=false;busy=false;render();showEnd()}
+const KEYS=[
+{t:'점수 더블 찬스',d:'다음에 답하는 질문의 점수가 2배가 돼요!',fx:'double'},
+{t:'무인도에 갇혔어요!',d:'다음 차례에 한 번 쉬어요.',m:'탈출 미션: 책 속 인물에게 하고 싶은 말을 한 문장으로 말하면 바로 탈출!',fx:'island'},
+{t:'행운의 주사위',d:'주사위를 한 번 더 굴려요!',fx:'extra'},
+{t:'로켓 발사',d:'앞으로 2칸 슝! 도착한 칸은 구경만 해요.',fx:'rocket'},
+{t:'보물 상자',d:'책을 열심히 읽은 선물! 바로 +15점',fx:'pts',n:15},
+{t:'나눔 카드',d:'나를 뺀 친구 중 점수가 가장 낮은 친구에게 10점을 선물해요. 내 점수는 줄지 않아요!',fx:'gift',n:10},
+{t:'쉬어 가는 페이지',d:'아무 일도 없어요. 대신 다 함께 박수 세 번, 짝짝짝!',fx:'none'},
+{t:'인물 인터뷰',m:'책 속 인물이 되어, 친구 한 명이 묻는 질문에 그 인물처럼 대답해요.',n:20},
+{t:'한 줄 광고',m:'친구들이 읽고 싶어지도록 이 책을 한 문장으로 광고해요.',n:15},
+{t:'몸으로 말해요',m:'책 속 장면 하나를 말없이 몸으로 표현해요. 친구들이 맞히면 성공!',n:20},
+{t:'결말 바꾸기',m:'이야기의 결말을 내 마음대로 바꿔서 말해요.',n:20},
+{t:'10초 스피드 퀴즈',m:'10초 안에 등장인물 이름을 3명 이상 말해요.',n:15,timer:10},
+{t:'감정 탐정',m:'감정 낱말 하나를 골라, 그 감정을 느낀 인물과 장면을 말해요.',n:15,w:'emo'},
+{t:'칭찬 릴레이',m:'다음 차례 친구의 좋은 점을 책 속 인물에 빗대어 칭찬해요. 성공하면 두 사람 모두 +10점!',n:10,fx:'relay'},
+{t:'질문 만들기',m:'책에 대한 질문을 하나 만들어 친구에게 물어요. 친구가 대답하면 성공!',n:15}];
+const keyArt=()=>`<div class="stage" style="margin-bottom:4px">${sparks()}<svg width="84" height="84" class="mas jump" aria-hidden="true"><use href="#i-key"/></svg></div>`;
+function partner(p){const n=S.players.length,i=S.players.indexOf(p);for(let k=1;k<n;k++){const q=S.players[(i+k)%n];if(!q.done)return q}return null}
+function drawKey(p){let k;do{k=Math.floor(Math.random()*KEYS.length)}while(k===S.lastKey&&KEYS.length>1);S.lastKey=k;const c=KEYS[k];SND.key();
+ const btn=c.fx==='island'?'<button class="main" id="kY">탈출 성공! (쉬지 않아요)</button><button id="kN">한 번 쉴게요</button>':c.m?`<button class="main" id="kY">성공! +${c.n}점</button><button id="kN">다음 기회에</button>`:'<button class="main" id="kY">좋아요</button>';
+ openBox(`<div style="text-align:center">${keyArt()}<span class="tag" style="background:#ffd54a;color:#1b2832">황금열쇠 · ${esc(p.name)}</span><h2>${c.t}</h2>${c.d?`<p class="q" style="font-size:22px">${c.d}</p>`:''}${c.m?`<p class="q" style="font-size:22px">${c.m}</p>`:''}
+ ${c.timer?`<div class="timer"><b id="tb"></b></div><div class="acts" style="margin:0;justify-content:center"><button id="tB">${c.timer}초 타이머 시작</button><span class="j" id="tL" style="align-self:center;font-size:22px"></span></div>`:''}${wordsHTML(c.w)}<div class="acts" style="justify-content:center">${btn}</div></div>`);
+ if(c.timer)$('tB').onclick=()=>{let t=c.timer;$('tL').textContent=t+'초';clearInterval(tmr);$('tb').style.width='100%';tmr=setInterval(()=>{t--;$('tL').textContent=t>0?t+'초':'시간 끝!';$('tb').style.width=(t/c.timer*100)+'%';if(t<=0)clearInterval(tmr)},1000)};
+ $('kY').onclick=async()=>{addLog(`${p.name} 황금열쇠: ${c.t}`);
+  if(c.fx==='double'){p.dbl=true;closeBox();render();next()}
+  else if(c.fx==='island'){closeBox();render();next()}
+  else if(c.fx==='extra'){S.extra=true;closeBox();next()}
+  else if(c.fx==='none'){closeBox();render();next()}
+  else if(c.fx==='rocket'){closeBox();busy=true;SND.up();await step(p,1,2);if(p.pos===LAST)land(p,false);else{busy=false;render();next()}}
+  else if(c.fx==='gift'){const others=S.players.filter(q=>q!==p).sort((a,b)=>tot(a)-tot(b));const q=others[0];q.sc.m+=c.n;addLog(`${q.name} +${c.n}점 선물 받음`);SND.good();
+   openBox(`${mas(110,'jump',sparks())}<div class="big" style="padding-top:8px">${esc(q.name)}에게 선물!</div><div class="pts">+${c.n}점</div><p class="hint" style="text-align:center">${esc(p.name)}의 따뜻한 마음에 박수!</p><div class="acts" style="justify-content:center"><button class="main" id="okB">계속하기</button></div>`);$('okB').onclick=()=>{closeBox();next()}}
+  else if(c.fx==='relay'){p.sc.m+=c.n;const q=partner(p);if(q)q.sc.m+=c.n;render();cheer(pick(GOOD),p,true,c.n)}
+  else{p.sc.m+=c.n;render();cheer(pick(GOOD),p,true,c.n)}};
+ if($('kN'))$('kN').onclick=()=>{if(c.fx==='island'){p.skip=true;addLog(`${p.name} 무인도에 갇혔어요`);closeBox();render();next()}else cheer(pick(OK),p,false,0)};
+}
+function showEnd(){const r=[...S.players].sort((a,b)=>tot(b)-tot(a));let rk=0,prev=null;const rows=r.map((q,i)=>{if(tot(q)!==prev){rk=i+1;prev=tot(q)}return [q,rk]});SND.goal();
+ openBox(`${mas(110,'jump',sparks()+'<svg style="position:absolute;left:50%;top:-30px;width:50px;height:44px;transform:translateX(-50%)"><use href="#i-crown"/></svg>')}<h2 style="text-align:center">점수 발표!</h2><p class="hint" style="text-align:center">답변 점수 + 미션 점수 + 도착 보너스를 모두 더했어요.</p>
+ <div class="scroll"><table class="sc"><thead><tr><th>순위</th><th>이름</th><th>답변</th><th>미션</th><th>도착</th><th>합계</th></tr></thead><tbody>${rows.map(([q,k])=>`<tr class="${k===1?'win':''}"><td>${k}등</td><td>${tokHTML(q)} ${esc(q.name)}</td><td>${q.sc.q}</td><td>${q.sc.m}</td><td>${q.sc.a}</td><td><b>${tot(q)}점</b></td></tr>`).join('')}</tbody></table></div>
+ <p class="hint" style="text-align:center;margin-top:12px">${esc(rows[0][0].name)} 우승! 책 이야기를 끝까지 나눈 모두가 멋져요.</p>
+ <div class="acts"><button class="main" id="againB">같은 친구들과 다시</button><button id="setB">새 게임 설정</button><button id="hmB">처음으로</button></div>`);
+ $('againB').onclick=()=>{start(S.players.map(q=>q.name),S.book,S.A,S.B,S.keysOn,S.team)};$('setB').onclick=setup;$('hmB').onclick=home}
+
+function start(names,book,A,B,keysOn,team){S={team:team||'',players:names.map((n,i)=>({name:n,color:COLORS[i],pos:0,done:0,sc:{q:0,m:0,a:0}})),turn:0,book,A,B,keysOn:keysOn!==false,log:['게임 시작! 주사위를 굴려 주세요.'],rankN:0,over:false};hist=[];busy=false;die=1;closeBox();buildBoard();render()}
+
+function setup(){
+ const o=S||{players:[{name:'가'},{name:'나'},{name:'다'},{name:'라'}]};
+ const n=S?S.players.length:4;
+ openBox(`<h2>독서마블 준비</h2><p class="hint">책과 인물 이름을 넣으면 ○○, ☆☆ 칸의 질문에 들어갑니다.</p>
+ <form class="form" id="sf"><label>모둠(팀) 이름<input id="fTeam" value="${esc(S&&S.team?S.team:'')}" placeholder="예: 3모둠" maxlength="16"></label><label>읽은 책 제목<input id="fBook" value="${esc(S?S.book:'')}" placeholder="예: 아몬드" maxlength="40"></label>
+ <div class="two"><label>○○ 인물 이름<input id="fA" value="${esc(S?S.A:'')}" placeholder="예: 윤재" maxlength="12"></label><label>☆☆ 인물 이름<input id="fB" value="${esc(S?S.B:'')}" placeholder="예: 곤이" maxlength="12"></label></div>
+ <label>몇 명이 하나요?<select id="fN">${[2,3,4].map(k=>`<option ${k===n?'selected':''}>${k}</option>`).join('')}</select></label>
+ <div class="two" id="fNames"></div>
+ <label class="chk"><input type="checkbox" id="fKey" ${!S||S.keysOn!==false?'checked':''}> 황금열쇠 미션 넣기 (주사위 6이 나오면 미션 카드)</label>
+ <div class="acts"><button class="main" type="submit">게임 시작</button><button type="button" id="cB">뒤로</button></div></form>`);
+ const drawNames=()=>{const k=+$('fN').value;const cur=[...document.querySelectorAll('#fNames input')].map(i=>i.value);
+  $('fNames').innerHTML=[...Array(k)].map((_,i)=>`<label><span style="color:${COLORS[i]}">● ${i+1}번 이름</span><input value="${esc(cur[i]!==undefined?cur[i]:(o.players[i]?o.players[i].name:(i+1)+'번'))}" maxlength="10" required></label>`).join('')};
+ drawNames();$('fN').onchange=drawNames;
+ $('cB').onclick=home;
+ $('sf').onsubmit=e=>{e.preventDefault();const names=[...document.querySelectorAll('#fNames input')].map((i,k)=>i.value.trim()||(k+1)+'번');
+  start(names,$('fBook').value.trim(),$('fA').value.trim(),$('fB').value.trim(),$('fKey').checked,$('fTeam').value.trim())};
+}
+function home(){if(busy)return;const can=S&&!S.over;
+ openBox(`<div class="home">${mas(150,'jump',sparks())}<div class="hlogo">독서마블</div><p>주사위를 굴려 책 이야기를 나누는 보드게임<br>2~4명이 함께 해요</p>
+ ${can?`<p class="j" style="color:var(--ink)">이 화면에서 하던 게임이 있어요${S.team?' · '+esc(S.team):''}${S.book?' · 『'+esc(S.book)+'』':''}</p>`:''}
+ <div class="acts">${can?'<button class="main" id="hCont">이어서 하기</button>':''}<button class="${can?'':'main'}" id="hNew">새 게임 시작</button><button id="hRule">게임 방법</button></div><p style="margin-top:14px"><button class="linkb" id="hReset">완전 초기화</button></p></div>`);
+ if(can)$('hCont').onclick=()=>{ac();closeBox()};$('hNew').onclick=()=>{ac();setup()};$('hRule').onclick=()=>rules(home);$('hReset').onclick=resetAsk}
+function resetAsk(){openBox(`<div class="home">${mas(110)}<h2>완전 초기화</h2><p>이 화면에 저장된 것을 모두 지우고 처음 상태로 되돌려요.<br>하던 게임, 학생 이름, 책·인물 이름, 소리 설정이 모두 지워지고 되돌릴 수 없어요.</p>
+ <div class="acts"><button class="danger" id="rYes">모두 지우기</button><button id="rNo">취소</button></div></div>`);
+ $('rNo').onclick=home;$('rYes').onclick=()=>{S=null;hist=[];busy=false;die=1;soundOn=true;try{sessionStorage.removeItem(KEY);localStorage.removeItem(KEY);localStorage.removeItem(KEY+'-snd')}catch(e){}
+  buildBoard();drawDie(1);sndLabel();$('bookT').textContent='';$('turn').innerHTML='';$('plist').innerHTML='';$('log').innerHTML='';$('midBook').textContent='';$('midTurn').textContent='아래에서 주사위를 굴려요';
+  openBox(`<div class="home">${mas(130,'jump',sparks())}<h2>깨끗하게 지웠어요!</h2><p>새 모둠과 새 책으로 시작해 보세요.</p><div class="acts"><button class="main" id="rHome">처음 화면으로</button></div></div>`);$('rHome').onclick=home}}
+function rules(back){openBox(`<h2>게임 방법</h2><ol style="font-size:18px;line-height:1.7"><li>모둠에서 의논하여 차례를 정해요.</li><li>주사위를 굴려 나온 수만큼 말을 옮겨요.</li><li>도착한 칸의 질문을 읽고 자신의 생각을 말해요.</li><li>생각을 말하면 모두 “정말 대단해!”, 말하지 못하면 “괜찮아!”라고 응원해요.</li><li>이동 칸(뒤로 1칸, 앞으로 3칸, 모든 친구 앞으로 2칸)도 있어요.</li><li>질문 칸마다 점수(10~20점)가 있어요. 이유까지 말하면 +5점을 더 받아요.</li><li>주사위 6이 나오면 황금열쇠 미션 카드를 뽑아요. 점수 더블 찬스, 무인도, 행운의 주사위, 로켓, 보물 상자 등이 나와요.</li><li>도착하면 도착 순서대로 보너스(+50, +30, +20, +10)를 받아요. 수가 남아도 도착으로 쳐요.</li><li>마지막에 답변 점수, 미션 점수, 도착 보너스를 더해 순위를 정해요.</li></ol><div class="acts"><button class="main" id="okB">알겠어요</button></div>`);$('okB').onclick=typeof back==='function'?back:closeBox}
+function wordsBox(k){openBox(`<h2>${k==='emo'?'감정 낱말':'미덕 낱말'}</h2>${wordsHTML(k)}<div class="acts"><button class="main" id="okB">닫기</button></div>`);$('okB').onclick=closeBox}
+
+function bindPanel(){
+ panel.querySelector('#rollBtn').onclick=roll;
+ panel.querySelector('#undoBtn').onclick=()=>{if(busy||!hist.length)return;S=JSON.parse(hist.pop());S.log.push('한 차례 되돌렸어요');closeBox();render()};
+ panel.querySelector('#emoBtn').onclick=()=>wordsBox('emo');
+ panel.querySelector('#virBtn').onclick=()=>wordsBox('vir');
+ panel.querySelector('#ruleBtn').onclick=rules;
+ panel.querySelector('#homeBtn').onclick=home;
+ panel.querySelector('#endBtn').onclick=()=>{if(busy||!S||S.over)return;openBox(`${mas(100)}<h2 style="text-align:center">게임을 끝낼까요?</h2><p class="hint" style="text-align:center">지금까지 모은 점수로 순위를 정해요. 아직 도착하지 못한 친구는 도착 보너스 없이 계산돼요.</p><div class="acts" style="justify-content:center"><button class="main" id="eY">끝내고 점수 보기</button><button id="eN">계속하기</button></div>`);$('eY').onclick=()=>{hist.push(JSON.stringify(S));endGame()};$('eN').onclick=closeBox};
+ panel.querySelector('#sndBtn').onclick=()=>{soundOn=!soundOn;try{localStorage.setItem(KEY+'-snd',soundOn?'1':'0')}catch(e){}sndLabel();if(soundOn)SND.good()};
+ sndLabel();
+}
+document.addEventListener('keydown',e=>{if($('ov').classList.contains('show')){return}if((e.key===' '||e.key==='Enter')&&document.activeElement.tagName!=='BUTTON'){e.preventDefault();roll()}});
+const mq=matchMedia('(max-width:700px)');mq.addEventListener?mq.addEventListener('change',placePanel):mq.addListener(placePanel);
+
+S=load();if(!(S&&S.players))S=null;else{S.players.forEach(p=>{p.sc=p.sc||{q:0,m:0,a:0}});if(S.keysOn===undefined)S.keysOn=true}
+buildBoard();drawDie(1);render();home();
+}
+</script>
+</body>
+</html>
